@@ -1,289 +1,380 @@
 # DAY 1 LABS
 
+## Install Docker
 
-### Install Docker
+Copy and paste the following on your Ubuntu VM:
 
-Copy and paste the follwing on Ubuntu VM
-``` 
-sudo apt install curl
+```bash
+sudo apt-get update
+sudo apt-get install -y curl
 curl -sSL https://get.docker.com/ | sh
 sudo usermod -aG docker $(whoami)
+# You must log out and log back in for group changes to take effect
 ```
 
+## Lab 1 - Docker
 
-
-### Lab 1 - Docker
-To perform these labs, kindly connect and login to your linux vm on Azure (https://portal.azure.com), ssh with putty already in your desktop. Run the command – ```  sudo -i ``` To switch to root
+To perform these labs, kindly connect and login to your Linux VM on Azure (https://portal.azure.com), ssh with putty from your desktop.
+Run the command `sudo -i` to switch to root if you haven't added your user to the docker group yet.
 
 1.  What is the version of Docker Server Engine running on the VM?
     
-    run the command - ```  docker version ```
+    Run the command:
+    ```bash
+    docker version
+    ```
 
     ![alt text](../img/docker-version.png "docker version")
 
 2.  Check if any containers are running on the host
      
-    run the command - ```  docker ps ```
+    Run the command:
+    ```bash
+    docker ps
+    ```
 
     ![alt text](../img/docker-ps.png "docker ps")
 
-3.  Check the number images running on the host 
+3.  Check the number of images on the host 
    
-    run the command - ```  docker images ```
+    Run the command:
+    ```bash
+    docker images
+    ```
     ![alt text](../img/docker-img.png "docker image")
 
-4.  Run a container with the nginx:latest image and name it webapp
+4.  Run a container with the `nginx:latest` image and name it `webapp`
     
-    run the command - ```  docker run --name webapp nginx:latest ``` 
+    Run the command:
+    ```bash
+    docker run --name webapp -d nginx:latest
+    ``` 
 
     ![alt text](../img/docker-output.png "docker image")
 
-     #press ctrl + c to terminate the container
+    *(Note: Added `-d` to run in detached mode, otherwise press `ctrl + c` to terminate if running interactively)*
 
-5.  Check the number images running on the host 
+5.  Check the number of images on the host 
+    
+    Run the command:
+    ```bash
+    docker images
+    ```
 
-    run the command - ```  docker images ```
-
-     ![alt text](../img/docker-img2.png "docker image")
+    ![alt text](../img/docker-img2.png "docker image")
 
 6.  Check if any containers are running on the host
 
-    run the command -  ```  docker ps ```
+    Run the command:
+    ```bash
+    docker ps
+    ```
     
     ![alt text](../img/docker-ps.png "docker ps")
 
 7.  Check all exited containers
 
-    run the command -```  docker ps -a ```
+    Run the command:
+    ```bash
+    docker ps -a
+    ```
 
     ![alt text](../img/docker-psa.png "docker ps -a")
 
-8.  Start the webapp container again
+8.  Start the webapp container again (if it was stopped)
  
-    run the command - ```  docker start webapp ```
+    Run the command:
+    ```bash
+    docker start webapp
+    ```
 
-     ![alt text](../img/docker-start.png "docker start")
+    ![alt text](../img/docker-start.png "docker start")
 
-9.  Get the containerid of the webapp container and confirm the port number
+9.  Get the Container ID of the webapp container and confirm the port number
 
-     run the command - ```  docker ps -a ```
+    Run the command:
+    ```bash
+    docker ps -a
+    ```
 
-     ![alt text](../img/docker-psa2.png "docker ps -a")
+    ![alt text](../img/docker-psa2.png "docker ps -a")
 
+10. Get the IP address of the webapp
 
-10. Get the ip address of the webapp
-
-     run the command - ```  docker inspect <containerid> | grep “IPAddress” ```
+    Run the command:
+    ```bash
+    docker inspect <containerid> | grep "IPAddress"
+    ```
 
     ![alt text](../img/docker-inspect.png "docker get ip address")
 
- 
-11. Use curl to confirm the webapp container is running.# This would display a sample page
+11. Use curl to confirm the webapp container is running. (This should display a sample page)
 
-    run the command -```  curl 172.17.0.2:80 ```
+    Run the command:
+    ```bash
+    curl <container-ip>:80
+    # Example: curl 172.17.0.2:80
+    ```
 
-   ![alt text](../img/curl-output.png "curl output")
+    ![alt text](../img/curl-output.png "curl output")
 
-12. Run another container Apache and terminate with ctl + c
+12. Run another container using Apache and terminate with `ctrl + c` (if not using -d)
 
-    run the command - ```  docker run --name apache httpd ```
+    Run the command:
+    ```bash
+    docker run --name apache httpd
+    ```
 
-     ![alt text](../img/docker-run2.png "docker run")
+    ![alt text](../img/docker-run2.png "docker run")
 
-13. Check the number images running on the host 
+13. Check the number of images running on the host 
 
-    run the command - ```  docker images  ```
+    Run the command:
+    ```bash
+    docker images
+    ```
 
     ![alt text](../img/docker-img3.png "docker run")
 
+14. Start the apache container again (if stopped)
 
-14. Start the webapp container again 
-
-    run the command - ```  docker start apache ```
+    Run the command:
+    ```bash
+    docker start apache
+    ```
 
     ![alt text](../img/docker-start.png "docker start")
 
 15. Check system-wide information for Docker.
 
-    run the command - ```  docker info ```
+    Run the command:
+    ```bash
+    docker info
+    ```
 
-     ![alt text](../img/docker-info.png "docker info")
+    ![alt text](../img/docker-info.png "docker info")
 
-16. log into a Docker registry
-    run the command - ```  docker login ```
+16. Log into a Docker registry
+    Run the command:
+    ```bash
+    docker login
+    ```
 
     ![alt text](../img/docker-login.png "docker login")
 
 17. Build a docker image 
-    **Open vim editor** _``` vi index.py ```
-     ```python
+    
+    **Create python file:** `vi index.py`
+    
+    (Press `i` to edit, paste content, `Esc` then `:wq!` to save)
+    ```python
     from flask import Flask
     app = Flask(__name__)
 
     @app.route("/")
     def hello():
-        return "Welcome to AKS Training “
+        return "Welcome to AKS Training"
 
     if __name__ == "__main__":
         app.run(host="0.0.0.0", port=int("5000"), debug=True)
     ```
-    **press escape i to edit the file, right click and paste the above python file then press wq! To save and close**
 
-    Create a docker file
+    **Create Dockerfile:** `vi Dockerfile`
 
-    ``` vi Dockerfile ```
-    **press escape i to edit the file, right click and paste the below dockerfile  then press wq! To save and close**
-
-    ```YAML
+    ```Dockerfile
     FROM python:alpine3.7
     COPY . /app
     WORKDIR /app
-    RUN pip install -r requirements.txt
+    RUN pip install flask
     EXPOSE 5000
     CMD python ./index.py
     ```
-    Finally create the requirements file requirements.txt
+    
+    *Note: Modified to simply pip install flask directly to avoid creating extra file if desired, or ensure `requirements.txt` is created as below.*
 
-    ``` vi requirements.txt ```
-    enter "**flask**" and save(**wq!**)
+    **Create requirements file:** `vi requirements.txt`
+    Enter `flask` and save.
 
-    Now build the container -
-    ``` docker build -t pythonapp . ```  
+    **Build the container:**
+    ```bash
+    docker build -t pythonapp .
+    ```  
 
-    Run the container
-    ``` docker run -d -p 5000:5000 pythonapp ```
+    **Run the container:**
+    ```bash
+    docker run -d -p 5000:5000 pythonapp
+    ```
 
     ![alt text](../img/docker-run3.png "docker run")
 
-    Now to confirm let curl the url - ```curl http://localhost:5000 ```
+    **Confirm by curling the URL:**
+    ```bash
+    curl http://localhost:5000
+    ```
 
     ![alt text](../img/curl2.png "curl")
 
-18.	Delete the apache image
-    ``` docker stop container-id ```
-    ``` docker rmi -f image-id ```
+18. Delete the apache image
+    ```bash
+    docker stop <container-id>
+    docker rm <container-id>
+    docker rmi -f <image-id>
+    ```
     ![alt text](../img/docker-delete.png "docker delete")
 
 
+## Lab 2 – Kubernetes (Manual Setup)
 
+We will setup a kubernetes cluster manually on Azure VMs.
 
-### Lab 2 – Kubernetes
+### 1. Create VMs on Azure
+Use Cloud Shell (https://shell.azure.com) or your local Azure CLI.
 
- We will setup a kubernetes manually on Azure 
+**Create a resource group:**
+```bash
+az group create -n CustomKubeCluster -l eastus
+```
 
+**Create Virtual Network:**
+```bash
+az network vnet create -g CustomKubeCluster -n KubeVNet --address-prefix 172.0.0.0/16 --subnet-name MySubnet --subnet-prefix 172.0.0.0/24
+```
 
-1. **Lab 2.1** - Create a vm on Azure - visit https://shell.azure.com
+**Create Master Node (Public IP):**
+```bash
+az vm create -g "CustomKubeCluster" -n "kube-master" --image "Ubuntu2204" --size Standard_B2s --os-disk-size-gb 30 --admin-username "demouser" --admin-password "Demouser@123" --public-ip-address-dns-name kubeadm-master
+```
 
-   **Create a resource group**
-   ``` az group create -n CustomKubeCluster -l eastus ``` --
+**Create Two Worker Nodes (Public IPs):**
+```bash
+az vm create -g "CustomKubeCluster" -n "kube-worker-1" --image "Ubuntu2204" --size Standard_B2s --os-disk-size-gb 30 --admin-username "demouser" --admin-password "Demouser@123" --public-ip-address-dns-name kubeadm-worker-1
 
-  
- 2. **Create a Create Virtual network for the kubernetes cluster**
-   ``` az network vnet create -g CustomKubeCluster -n KubeVNet --address-prefix 172.0.0.0/16 --subnet-name MySubnet --subnet-prefix 172.0.0.0/24 ``` 
+az vm create -g "CustomKubeCluster" -n "kube-worker-2" --image "Ubuntu2204" --size Standard_B2s --os-disk-size-gb 30 --admin-username "demouser" --admin-password "Demouser@123" --public-ip-address-dns-name kubeadm-worker-2
+```
+*Note: Updated image to `Ubuntu2204` (LTS) and increased disk size slightly.*
 
+### 2. Install Packages (Run on Master and ALL Workers)
 
-   
+SSH into each node to run these commands.
 
-3. **Create Master Node - This will have a public IP**
+**Load Kernel Modules:**
+```bash
+cat <<EOF | sudo tee /etc/modules-load.d/k8s.conf
+overlay
+br_netfilter
+EOF
 
-   ``` az vm create -g "CustomKubeCluster" -n "kube-master" --image "UbuntuLTS" --size Standard_B2s --data-disk-sizes-gb 10  --admin-username "demouser" --admin-password "Demouser@123" --public-ip-address-dns-name kubeadm-master```  
+sudo modprobe overlay
+sudo modprobe br_netfilter
+```
 
-4. **Create the two worker nodes - This will have a public IP** 
+**Configure Sysctl:**
+```bash
+cat <<EOF | sudo tee /etc/sysctl.d/k8s.conf
+net.bridge.bridge-nf-call-iptables  = 1
+net.bridge.bridge-nf-call-ip6tables = 1
+net.ipv4.ip_forward                 = 1
+EOF
 
-   ``` az vm create -g "CustomKubeCluster" -n "kube-worker-1" --image "UbuntuLTS" --size Standard_B2s --data-disk-sizes-gb 10  --admin-username "demouser" --admin-password "Demouser@123" --public-ip-address-dns-name kubeadm-worker-1```  
+sudo sysctl --system
+```
 
-   
+**Install Containerd:**
+```bash
+# Add Docker's official GPG key:
+sudo apt-get update
+sudo apt-get install -y ca-certificates curl gnupg
+sudo install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+sudo chmod a+r /etc/apt/keyrings/docker.gpg
 
-    ``` az vm create -g "CustomKubeCluster" -n "kube-worker-2" --image "UbuntuLTS" --size Standard_B2s --data-disk-sizes-gb 10  --admin-username "demouser" --admin-password "Demouser@123" --public-ip-address-dns-name kubeadm-worker-2```  
+# Add the repository to Apt sources:
+echo \
+  "deb [arch=\"$(dpkg --print-architecture)\" signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu \
+  $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | \
+  sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
 
-5. **Install Packages - Master and worker nodes** 
+sudo apt-get update
+sudo apt-get install -y containerd.io
+```
 
+**Configure Containerd:**
+```bash
+sudo mkdir -p /etc/containerd
+containerd config default | sudo tee /etc/containerd/config.toml
+# IMPORTANT: Set SystemdCgroup to true
+sudo sed -i 's/SystemdCgroup = false/SystemdCgroup = true/g' /etc/containerd/config.toml
+sudo systemctl restart containerd
+```
 
-  ```cat <<EOF | sudo tee /etc/modules-load.d/containerd.conf ```
+**Disable Swap:** (Must be done for Kubelet to work)
+```bash
+sudo swapoff -a
+sudo sed -i '/ swap / s/^\(.*\)$/#\1/g' /etc/fstab
+```
 
-  ``` overlay  br_netfilter ```
+### 3. Install Kubeadm, Kubelet, and Kubectl (All Nodes)
+*Using updated `pkgs.k8s.io` community repository.*
 
-  ``` EOF```
+```bash
+sudo apt-get update
+# apt-transport-https may be a dummy package; if so, you can skip that package
+sudo apt-get install -y apt-transport-https ca-certificates curl gpg
 
-  ```sudo modprobe overlay```
+# Download the public signing key for the Kubernetes package repositories
+# If the directory `/etc/apt/keyrings` does not exist, it should be created before the curl command
+mkdir -p -m 755 /etc/apt/keyrings
+curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.29/deb/Release.key | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
 
-  ```sudo modprobe br_netfilter ```
+# Add the Kubernetes apt repository
+echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.29/deb/ /' | sudo tee /etc/apt/sources.list.d/kubernetes.list
 
-  ```cat <<EOF | sudo tee /etc/sysctl.d/99-kubernetes-cri.conf ```
-  
-  ```net.bridge.bridge-nf-call-iptables = 1 ```
-  
-  ``` net.ipv4.ip_forward = 1 net.bridge.bridge-nf-call-ip6tables = 1 ```
-  
-  ``` EOF ```
+# Update apt package index, install kubelet, kubeadm and kubectl, and pin their version
+sudo apt-get update
+sudo apt-get install -y kubelet kubeadm kubectl
+sudo apt-mark hold kubelet kubeadm kubectl
+```
 
-  ```sudo sysctl --system ```
+### 4. Initialize Cluster (Master Node Only)
 
-6. **install containerd**
+```bash
+sudo kubeadm init --pod-network-cidr=192.168.0.0/16
+```
 
-    ```sudo apt-get update && sudo apt-get install -y containerd``` 
-    #### Inside the /etc folder, create a configuration file for containerd and generate the default configuration file
+**Set up local kubeconfig:**
+```bash
+mkdir -p $HOME/.kube
+sudo cp -i /etc/kubernetes/admin.conf $HOME/.kube/config
+sudo chown $(id -u):$(id -g) $HOME/.kube/config
+```
 
-    ```sudo mkdir -p /etc/containerd ```
-    ```sudo containerd config default | sudo tee /etc/containerd/config.toml ```
-    #### Now restart containerd to ensure new configuration file usage 
-    ``` sudo systemctl restart containerd ```
+**Install Calico Network Add-on:**
+```bash
+kubectl create -f https://raw.githubusercontent.com/projectcalico/calico/v3.27.0/manifests/tigera-operator.yaml
+kubectl create -f https://raw.githubusercontent.com/projectcalico/calico/v3.27.0/manifests/custom-resources.yaml
+```
+*(Alternatively, for simple setup without operator:)*
+```bash
+kubectl apply -f https://docs.projectcalico.org/manifests/calico.yaml
+```
 
-    #### Disable swap
-    ```sudo swapoff -a ```
-    ``` sudo sed -i '/ swap / s/^\(.*\)$/#\1/g' /etc/fstab ```
+**Check Pods:**
+```bash
+kubectl get pods -n kube-system
+```
 
-    #### install dependency packages
-    ```sudo apt-get update && sudo apt-get install -y apt-transport-https curl ```
-    ```curl -s https://packages.cloud.google.com/apt/doc/apt-key.gpg | sudo apt-key add - ```
-    #### Add kubernetes repository list
-    ``` cat <<EOF | sudo tee /etc/apt/sources.list.d/kubernetes.list ```
+### 5. Join Worker Nodes
 
-    ```deb https://apt.kubernetes.io/ kubernetes-xenial main ```
+On the **Master Node**, get the join command:
+```bash
+kubeadm token create --print-join-command
+```
 
-    ``` EOF ```
+On **Each Worker Node**, run the command output from above (starts with `sudo kubeadm join ...`).
 
-    ### update packages
-    ```sudo apt-get update ```
+### 6. Verify Cluster
 
-7. **Install Kubeadm, kubelet and kubectl - kubeadm: The command to bootstrap the cluster. kubelet: The component that runs on all of the machines in your cluster and does things like starting pods and containers. kubectl: The command line util to talk to your cluster.**
-
-
-    ``` sudo apt-get install -y kubelet=1.20.1-00 kubeadm=1.20.1-00 kubectl=1.20.1-00 ```
-
-    #### Turn off automatic updates
-    ``` sudo apt-mark hold kubelet kubeadm kubectl ```
-
-9. **Initailze Kubeadm cluster -- Master only**
-
-    ``` sudo kubeadm init --pod-network-cidr 192.168.0.0/16 ```
-10. **Set kubectl access**
-
-    ```mkdir $HOME/.kube```
-    ```sudo cp -I /etc/kubernetes/admin.conf $HOME/.kube/config```
-    ```sudo chown $(id -u):$(id -g) $HOME/.kube/config ```
-
-
-11. **Test access to cluster**
-
-    ```kubectl version ```
-
-12. **Install Calico Network Add-On(Calico provides a simple, high-performance, secure networking. Calico is trusted by the major cloud providers, with EKS, AKS, GKE, and IKS all having integrated Calico as part of their offerings.)**
-
-
-    ```kubectl apply -f https://docs.projectcalico.org/manifests/calico.yaml ```
-
-13. **Check if pods are running**
-
-    ``` kubectl get pods -n kube-system ```
-
-14. **Join the worker nodes to the Cluster - master nodee**
-
-  ```kubeadm token create --print-join-command ```
-
-  #### In worker nodes, paste the kubeadm join command to join the cluster
-
-  ``` sudo kubeadm join <join command from previous command>```
-
-#### confirm the nodes on the master
-``` kubectl get nodes ```
+On the **Master Node**:
+```bash
+kubectl get nodes
+```

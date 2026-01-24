@@ -1,122 +1,175 @@
 # DAY 3 LABS
 
+## LAB 1 - Create an AKS Cluster & Deploy App
 
-### LAB 1 -  Create a Kubernetes cluster through Azure CLI
+### 1. Launch Azure Cloud Shell
+Launch an Azure Cloud Shell session by clicking the Cloud Shell button on the top-right menu bar in the Azure Portal (https://portal.azure.com).
 
-1. Launch an Azure Cloud Shell session by clicking the Cloud Shell button on the top-right menu bar in the Azure Portal.
+![alt text](../img/az-shell.png "Azure Shell")
 
+### 2. Create Resource Group
+Create a resource group to deploy your AKS cluster:
 
-  ![alt text](../img/az-shell.png "Azure Shell")
+```bash
+az group create --name aks-training --location westeurope
+```
 
+![alt text](../img/az-rg.png "Azure Shell")
 
-2. Create a resource group to deploy your AKS cluster by entering the following Azure CLI
-command.
-   ``` az group create --name aks-training --location westeurope ```
+### 3. Create AKS Cluster
+Use the `az aks create` command to create the AKS cluster. The following example creates a cluster named `aks-demo1` with one node, and enables Azure Monitor.
 
-  ![alt text](../img/az-rg.png "Azure Shell")
+```bash
+az aks create \
+  --resource-group aks-training \
+  --name aks-demo1 \
+  --node-count 1 \
+  --enable-addons monitoring \
+  --generate-ssh-keys
+```
 
+### 4. Connect to the Cluster
+Get credentials to configure your local `kubectl`:
 
-3. Use the az aks create command to create the AKS cluster. The following example creates a cluster named akstraining with one node, and the --enable-addons monitoring parameter will enable Azure Monitor for containers for this cluster.
-    ``` 
-   az aks create --resource-group aks-training --name aks-demo1 --node-count 3 --enable-addons monitoring --generate-ssh-keys
-    ```
+```bash
+az aks get-credentials --resource-group aks-training --name aks-demo1 --admin
+```
 
-4. Connect to the Azure AKS cluster
+### 5. Verify Nodes
+Use kubectl to get the number of nodes on the cluster:
 
-     ``` az aks get-credentials --resource-group aks-training --name aks-demo1 --admin ```
+```bash
+kubectl get nodes
+```
 
+### 6. Clone the Application
+Clone the training repository if you haven't already:
 
-5. Use kubectl to get the number of nodes on the cluster
-  
+```bash
+git clone https://github.com/nonsoUdechukwu/AKS-Training.git
+```
 
-   ``` kubectl get nodes```
+### 7. Deploy the Sample App
+Navigate to the sample app directory:
 
+```bash
+cd AKS-Training/day3/sampleapp
+# View the file if you wish
+cat azure-vote.yaml
+```
 
-6. Clone the application from github
+![alt text](../img/app-deploy-code.png "Azure kube App deploy")
 
-    ``` git clone https://github.com/nonsoUdechukwu/AKS-Training.git ```
+**Create the application:**
+```bash
+kubectl apply -f azure-vote.yaml
+```
 
-7. Enter inside the application directory and view the yaml file
-   
-   ```
-   cd AKS-Training
-   cd day3
-   cd sampleapp
-   code azure-vote.yaml
-   ```
+### 8. Check Progress
+Check the progress of the application creation:
 
-    ![alt text](../img/app-deploy-code.png "Azure kube App deploy")
+```bash
+kubectl get pods --watch
+```
 
-8. Create the application
-   
-   ``` kubectl create -f azure-vote.yaml ```
+### 9. Access the Application
+To get the public address of the load balancer:
 
-9. Check the progress of the application creation –
-   
-   ```
-   kubectl get pods --watch
-   kubectl get pods
-   ```
+```bash
+kubectl get service azure-vote-front --watch
+```
+![alt text](../img/app-deploy-code2.png "Azure kube App deploy")
 
-10. To get the public address of the load balancer type the command
-   
-   ```
-   kubectl get service azure-vote-front --watch
-   ```
-   ![alt text](../img/app-deploy-code2.png "Azure kuibe App deploy")
+**Test:** Note the External IP and open it in a browser.
 
-11. Note the external IP and type it in a browser
+### 10. Clean up (Optional)
+To delete resources created by the manifest:
+```bash
+kubectl delete -f azure-vote.yaml
+```
 
+---
 
-12. Clean up environment. To delete every resource created in Kubernetes for this application, you simply need to delete by the manifest files since everything was created from the file.
-   ``` kubectl delete -f azure-vote.yaml ```
-   ``` rm -rf azure-vote.yaml ```
+## LAB 2 - Deploy WordPress using Helm
 
+### 1. Create MySQL Server
+Create a MySQL server (ensure unique name for server).
 
+```bash
+az mysql server create --resource-group aks-training --name mydemoserver-$RANDOM --location westeurope --admin-user myadmin --admin-password "P@ssw0rd1234" --sku-name GP_Gen5_2 --version 8.0 --ssl-enforcement disabled --tags AppProfile:WordPress
+```
 
+### 2. Create Database
+Create the database:
 
-### LAB 2 -  Deploy a sample WordPress application using Helm 
+```bash
+az mysql db create --resource-group aks-training --server-name <YOUR_SERVER_NAME> --name wpdatabase
+```
 
+### 3. Allow Azure Services
+Create a firewall rule to allow all Azure-internal IP addresses to access your Server:
 
-1. Create a MySQL server with MySQL version 8.0 in your resource group  and provide a server admin login  and a strong password.
+```bash
+az mysql server firewall-rule create --resource-group aks-training --server-name <YOUR_SERVER_NAME> --name allowanyazureIPs --start-ip-address 0.0.0.0 --end-ip-address 0.0.0.0
+```
 
-   ``` az mysql server create --resource-group aks-training --name mydemoserver  --location eastus --admin-user myadmin --admin-password  --sku-name GP_Gen5_2 --version 8.0  --ssl-enforcement disabled --tags AppProfile:WordPress  ```
+### 4. Allow Local Access (Optional)
+Create a firewall rule to connect from your local IP.
 
+```bash
+az mysql server firewall-rule create --resource-group aks-training --server-name <YOUR_SERVER_NAME> --name allowmyIP --start-ip-address <YOUR_IP_ADDRESS> --end-ip-address <YOUR_IP_ADDRESS>
+```
 
-2.  create the database by running the following command:
+### 5. Prepare Helm Chart Values
+Create a new directory:
+```bash
+mkdir myblog
+cd myblog
+```
 
-     ``` az mysql db create --resource-group aks-training --server-name mydemoserver --name wpdatabase ```
+Create a `values.yaml` file. This file defines how WordPress connects to the database.
 
-3. Create a firewall rule  to allow all Azure-internal IP addresses to access your Server
+**Copy/Paste the following into `values.yaml`:**
+(Update the database host/user/password to match what you created strictly)
 
-   ```az mysql server firewall-rule create --resource-group myresourcegroup --server-name mydemoserver –-name allowanyazureIPs --start-ip-address 0.0.0.0 --end-ip-address 0.0.0.0 ```
+```yaml
+mariadb:
+  enabled: false
 
-4. Create a firewall rule to connect to your server from your local environment.
-   
-   ```az mysql server firewall-rule create --resource-group myresourcegroup --server-name mydemoserver –-name allowmyIP --start-ip-address   --end-ip-address  ```
+externalDatabase:
+  host: <YOUR_SERVER_NAME>.mysql.database.azure.com
+  user: myadmin@<YOUR_SERVER_NAME>
+  password: "P@ssw0rd1234"
+  database: wpdatabase
+  port: 3306
 
-5. Create a new directory for your project settings in your local environment.
-   
-   ```mkdir myblog   ```
+wordpressUsername: admin
+wordpressPassword: "StrongPassword123"
+wordpressEmail: admin@example.com
+```
 
-   ```cd myblog ```
+### 6. Add Bitnami Repo
+Install WordPress using Helm from Bitnami.
 
-6. Next, create a file named values.yaml using any text editor of your choice. This file will be used to set up a few  parameters that will define how WordPress connects to the database and some
+```bash
+helm repo add bitnami https://charts.bitnami.com/bitnami
+helm repo update
+```
 
-7. Copy the values.yaml file below. Please update the database information with your MySQL database and blog Information below. DO NOT forget to disable MariaDB as shown in the final section. edit the values on the /helm/values.yaml
-   
-8. Now let’s execute helm to install WordPress. The following command tells helm to add the Bitnami Helm Chart repository so you can access all of their helm charts. 
+### 7. Install WordPress
+Install the chart utilizing your `values.yaml`:
 
-   ```helm repo add bitnami https://charts.bitnami.com/bitnami  ```
+```bash
+helm install myblog -f values.yaml bitnami/wordpress
+```
 
+### 8. Get External IP
+Wait for the LoadBalancer to assign an IP:
 
-   ```helm repo update ```
+```bash
+kubectl get services --watch
+```
+Look for `myblog-wordpress` service external IP.
 
-9. Now that we have access to the Bitnami repository, use helm to install the WordPress chart under the name myblog, using values.yaml as configuration file:
-   
-
-   ```helm install myblog -f values.yaml bitnami/wordpress  ```
-
-10. After the installation is complete, a service named myblog-wordpress is created within your Kubernetes cluster. This may take a few minutes before the container is ready and the  External-IP information is available. To check the status of this service and retrieve its external IP address, run:
-        ```kubectl get services ```
-
+---
+**[< Back to Day 2](../day%202/README.md) | [Home](../README.md)**
