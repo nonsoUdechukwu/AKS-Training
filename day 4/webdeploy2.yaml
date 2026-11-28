@@ -2,53 +2,54 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: server2
-  labels:
-    app: nginx
+  namespace: training-reliability
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
-        server: server2
+      app: web
+      server: server2
   template:
     metadata:
       labels:
-        app: web-server
+        app: web
         server: server2
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
       containers:
-        - name: nginx-2
-          image: nginx
+        - name: web
+          image: aks-training/web:0.1.0
+          imagePullPolicy: Never
+          env:
+            - name: LAB_GREETING
+              value: Server 2
           ports:
-            - containerPort: 80
-          livenessProbe:
-            httpGet:
-              path: /healthy.html
-              port: 80
-            initialDelaySeconds: 3
-            periodSeconds: 3
+            - name: http
+              containerPort: 8080
           readinessProbe:
             httpGet:
-              path: /index.html
-              port: 80
-            initialDelaySeconds: 3
-            periodSeconds: 3
-          volumeMounts:
-            - name: html
-              mountPath: /usr/share/nginx/html
-            - name: index
-              mountPath: /tmp/index2.html
-              subPath: index2.html
-            - name: healthy
-              mountPath: /tmp/healthy.html
-              subPath: healthy.html
-          command: ["/bin/sh", "-c"]
-          args: ["cp /tmp/index2.html /usr/share/nginx/html/index.html; cp /tmp/healthy.html /usr/share/nginx/html/healthy.html; nginx; sleep inf"]
-      volumes:
-        - name: index
-          configMap:
-            name: server2
-        - name: healthy
-          configMap:
-            name: healthy
-        - name: html
-          emptyDir: {}
+              path: /readyz
+              port: http
+            periodSeconds: 2
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: http
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]

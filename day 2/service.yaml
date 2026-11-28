@@ -1,11 +1,12 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: my-service
+  name: web
+  namespace: training-basics
 spec:
   selector:
-    app: MyApp
+    app: web
   ports:
-    - protocol: TCP
+    - name: http
       port: 80
-      targetPort: 9376
+      targetPort: http
