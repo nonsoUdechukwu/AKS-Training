@@ -1,15 +1,17 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: probe-agent
-  namespace: training-llm
+  generateName: showcase-agent-
+  namespace: training-agents
 spec:
   backoffLimit: 0
-  activeDeadlineSeconds: 300
+  activeDeadlineSeconds: 240
+  ttlSecondsAfterFinished: 3600
   template:
     spec:
       restartPolicy: Never
-      automountServiceAccountToken: false
+      serviceAccountName: showcase-agent
+      automountServiceAccountToken: true
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -19,25 +21,20 @@ spec:
       containers:
         - name: agent
           image: python:3.13-slim-bookworm
-          command: ["python", "-B", "/lab/agent.py"]
-          args: ["What does a Kubernetes readiness probe do?"]
+          command: ["python", "-Bu", "/lab/agent.py"]
           resources:
-            requests:
-              cpu: 25m
-              memory: 32Mi
-            limits:
-              cpu: 200m
-              memory: 128Mi
+            requests: {cpu: 25m, memory: 32Mi}
+            limits: {cpu: 200m, memory: 128Mi}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
           volumeMounts:
-            - name: agent-code
+            - name: code
               mountPath: /lab
               readOnly: true
       volumes:
-        - name: agent-code
+        - name: code
           configMap:
-            name: probe-agent
+            name: showcase-code

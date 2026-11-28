@@ -1,0 +1,4 @@
+{
+  "lab-node-a": {"cpu": "250m", "memory": "256Mi"},
+  "lab-node-b": {"cpu": "350m", "memory": "128Mi"}
+}

@@ -10,7 +10,7 @@ account is needed for the local labs.
 | [Day 2: Kubernetes on KIND](day%202/README.md) | Work with Pods, ReplicaSets, Deployments, ConfigMaps, and Services. | Two replicas are ready and the Service returns a greeting from the ConfigMap. |
 | [Day 3: Helm and AKS](day3/README.md) | Install a Helm release, then optionally build in Azure Container Registry and deploy to AKS. | The same chart works locally and with an image pulled from ACR in Azure. |
 | [Day 4: Diagnose a rollout](day%204/README.md) | Observe Service endpoints, break readiness, and recover. | The Service stays available while a failing Pod is excluded, then both endpoints become ready again. |
-| [Day 5: Run a local LLM and agent](day%205/README.md) | Serve a small model on CPU and use it to pick a read-only tool. | A Kubernetes Job asks the model a question and logs the tool it used and the result. |
+| [Day 5: Local LLM and Kubernetes agents](day%205/README.md) | Serve a small model on CPU and run four agents for incident triage, canary checks, capacity planning, and GitOps repair. | The Jobs log which tools they used, the evidence they found, and a recommendation without changing the cluster. |
 
 Start with Day 1, keep its image, and keep the KIND cluster from Day 2 for the
 local Helm, troubleshooting, and LLM labs. You can also run the LLM lab

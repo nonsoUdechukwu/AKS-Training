@@ -1,9 +1,11 @@
-# Day 5: Run a local LLM and agent
+# Day 5: Local LLM and Kubernetes agents
 
 Deploy [Qwen2.5 0.5B Instruct][model] with [llama.cpp][runtime]. This
-four-bit model is about 491 MB and runs on CPU. Then run a Python agent as a
-Kubernetes Job. The model picks a topic, and the agent calls a read-only
-glossary tool to answer the question. No GPU or hosted inference API is needed.
+four-bit model is about 491 MB and runs on CPU. Then run four Kubernetes
+agent demos: investigate an incident, judge a canary, plan replica capacity,
+and draft a GitOps repair. The model picks which tool to use. Python checks
+the evidence and makes the recommendation. No GPU or hosted inference API
+is needed.
 
 ## 1. Choose a cluster
 
@@ -69,45 +71,36 @@ The model API has no built-in authentication in this lab. Use a disposable
 cluster, don't expose it with an Ingress or LoadBalancer, and don't submit
 secrets. Other workloads on the same cluster network can reach the Service.
 
-## 3. Run the agent
+## 3. Set up the agent demos
 
-Mount [agent.py](agent.py) read-only from a ConfigMap and start a Job. The
-agent reaches the model at `http://llm:8080` using Service DNS, so it
-doesn't need the port-forward.
+The agents run in a separate `training-agents` namespace. They reach the
+model through Service DNS, so they don't need a port-forward. This setup
+creates two small demo workloads and a namespace-scoped, read-only role.
 
 ```bash
-kubectl --context "$context" -n training-llm create configmap probe-agent \
-  --from-file=agent.py="day 5/agent.py" --dry-run=client -o yaml |
-  kubectl --context "$context" -n training-llm apply -f -
-kubectl --context "$context" apply -f "day 5/agent-job.yaml"
-kubectl --context "$context" -n training-llm wait \
-  --for=condition=complete job/probe-agent --timeout=300s
-kubectl --context "$context" -n training-llm logs job/probe-agent
+kubectl --context "$context" apply -f "day 5/examples/setup.yaml"
+files=()
+for file in "day 5/examples/"*.py "day 5/examples/"*.json; do
+  files+=(--from-file="$file")
+done
+kubectl --context "$context" -n training-agents create configmap showcase-code \
+  "${files[@]}" --dry-run=client -o yaml |
+  kubectl --context "$context" -n training-agents apply -f -
+kubectl --context "$context" apply -f "day 5/examples/workloads.yaml" \
+  -f "day 5/examples/canary.json"
+kubectl --context "$context" -n training-agents rollout status deployment/stable --timeout=180s
+kubectl --context "$context" -n training-agents rollout status deployment/canary --timeout=180s
 ```
 
-For the default question about readiness probes, expect:
-
-```text
-Tool: lookup_topic(readiness)
-Result: A failing readiness probe removes the Pod from Service traffic.
-```
-
-The model must choose one of three glossary topics or `unknown`. The agent
-validates the structured reply and either looks up the definition or stops.
-It doesn't use model output as code, run shell commands, or have a Kubernetes
-service account token. Small models can still choose the wrong topic, so
-check the tool choice as well as the final answer.
-
-To try a different question, edit `args` in `agent-job.yaml`, delete the
-existing Job (`kubectl --context "$context" -n training-llm delete job probe-agent`),
-and reapply it. A Job's Pod template is immutable after creation.
+Continue to the [showcase walkthrough](examples/README.md) for all four
+examples, fault injection commands, expected outputs, and discussion prompts.
 
 ## 4. Troubleshoot and clean up
 
 ```bash
-kubectl --context "$context" -n training-llm get pods,jobs
+kubectl --context "$context" -n training-llm get pods
 kubectl --context "$context" -n training-llm logs deployment/llm --tail=50
-kubectl --context "$context" -n training-llm logs job/probe-agent
+kubectl --context "$context" -n training-agents get pods,jobs
 ```
 
 If the model Pod stays `Pending` or reports `ImagePullBackOff`, use
@@ -117,7 +110,7 @@ server log for model download or out-of-memory errors. If the Job can't
 connect, confirm the model rollout succeeded before recreating the Job.
 
 ```bash
-kubectl --context "$context" delete namespace training-llm
+kubectl --context "$context" delete namespace training-agents training-llm
 ```
 
 On KIND, you can then remove the cluster with
