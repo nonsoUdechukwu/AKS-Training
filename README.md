@@ -10,9 +10,11 @@ account is needed for the local labs.
 | [Day 2: Kubernetes on KIND](day%202/README.md) | Work with Pods, ReplicaSets, Deployments, ConfigMaps, and Services. | Two replicas are ready and the Service returns a greeting from the ConfigMap. |
 | [Day 3: Helm and AKS](day3/README.md) | Install a Helm release, then optionally build in Azure Container Registry and deploy to AKS. | The same chart works locally and with an image pulled from ACR in Azure. |
 | [Day 4: Diagnose a rollout](day%204/README.md) | Observe Service endpoints, break readiness, and recover. | The Service stays available while a failing Pod is excluded, then both endpoints become ready again. |
+| [Day 5: Run a local LLM and agent](day%205/README.md) | Serve a small model on CPU and use it to pick a read-only tool. | A Kubernetes Job asks the model a question and logs the tool it used and the result. |
 
 Start with Day 1, keep its image, and keep the KIND cluster from Day 2 for the
-local Helm and troubleshooting labs.
+local Helm, troubleshooting, and LLM labs. You can also run the LLM lab
+on the optional AKS cluster from Day 3.
 
 ## What you need
 
@@ -41,7 +43,7 @@ With Python, [ShellCheck](https://www.shellcheck.net/), Helm, and
 bash scripts/check.sh
 ```
 
-This runs the Python HTTP tests, checks Bash syntax and invalid arguments,
+This runs the Python HTTP and agent tests, checks Bash syntax and invalid arguments,
 lints the chart, and checks raw and rendered Kubernetes resources against the
 Kubernetes 1.35 schema. Schema checks download schemas and don't require a
 cluster. For runtime verification, follow the checkpoints in each lab.

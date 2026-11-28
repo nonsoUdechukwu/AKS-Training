@@ -150,6 +150,9 @@ box, and idle traffic may not cause any scaling.
 
 ## 4. Delete the Azure lab
 
+To use this AKS cluster for [Day 5](../day%205/README.md), run that lab before
+deleting the resource group.
+
 Stop the port-forward with Ctrl+C. Check that the selected group contains
 only the lab resources, then confirm the deletion when Azure prompts.
 

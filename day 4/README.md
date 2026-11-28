@@ -78,4 +78,5 @@ kind delete cluster --name aks-training
 docker image rm aks-training/web:0.1.0
 ```
 
-Skip the last two commands if you plan to repeat any local lab.
+Skip the last two commands if you plan to repeat any local lab or keep the
+cluster for [Day 5](../day%205/README.md).
