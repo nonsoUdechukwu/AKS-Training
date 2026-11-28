@@ -16,6 +16,15 @@ Start with Day 1, keep its image, and keep the KIND cluster from Day 2 for the
 local Helm, troubleshooting, and LLM labs. You can also run the LLM lab
 on the optional AKS cluster from Day 3.
 
+## Training slides
+
+The PowerPoint decks include presenter notes and links to the lab guides.
+The two teaching sessions cover all five repository labs:
+
+- [Course overview](slides/Azure%20Kubernetes%20Training%20-%20Course%20Overview.pptx) — prerequisites and the five-lab learning path.
+- [Day 1](slides/Azure%20Kubernetes%20Training%20-%20Day%201.pptx) — Docker, Python, and Kubernetes on KIND (Labs 1–2).
+- [Day 2](slides/Azure%20Kubernetes%20Training%20-%20Day%202.pptx) — Helm, optional AKS, the readiness drill, and four Kubernetes agent demos (Labs 3–5).
+
 ## What you need
 
 - Git, Bash, and `curl` 7.71 or newer. Run commands from the repository root
