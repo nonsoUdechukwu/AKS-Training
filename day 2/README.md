@@ -1,161 +1,90 @@
-# DAY 2 LABS
+# Day 2: Kubernetes on KIND
 
-## Lab 1 – Kubernetes Resources
+You'll run the Day 1 image on a Kubernetes node, then use controllers to keep
+it running and a Service to reach it without tracking Pod addresses.
 
-For these labs, you can use:
-*   **[Killercoda Playground](https://killercoda.com/play/kubernetes)** (Recommended free browser-based cluster)
-*   **[Play with Kubernetes](https://labs.play-with-k8s.com/)**
-*   Or your own **Local Cluster** (from Day 1).
+## 1. Start a local cluster
 
-### 1.1 Create a Redis pod
-We will create a pod using both imperative and declarative methods.
+With Docker running and [Day 1](../day%201/README.md) complete, run:
 
-**Imperative method (kubectl):**
 ```bash
-kubectl run redis --image=redis
+kind create cluster --name aks-training --wait 120s
+context=kind-aks-training
+kubectl --context "$context" get nodes
+kubectl --context "$context" wait --for=condition=Ready node --all --timeout=120s
+kind load docker-image aks-training/web:0.1.0 --name aks-training
 ```
 
-![alt text](../img/kubernetes_imperative_pod.png "kubernetes_Pod")
+KIND runs the node in a Docker container. Its container runtime does not see
+images built by the host Docker engine until you load them. These manifests use
+`imagePullPolicy: Never`, so a missing image is reported instead of trying an
+external registry. If you rebuild the same tag, reload it and recreate the
+Pods (or use a new tag and update the manifests).
 
-**Declarative method (YAML):**
+If the training cluster already exists, confirm it with `kind get clusters`
+and reuse it instead of creating it again. In a new terminal, set
+`context=kind-aks-training` before running the examples.
 
-Create a file `redis-pod.yaml`:
+## 2. Compare a Pod with a ReplicaSet
+
 ```bash
-vi redis-pod.yaml
-```
-*(Press `i`, paste content, `Esc` then `:wq!`)*
-
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-    name: redis
-spec:
-    containers:
-    - name: redis
-      image: redis
+kubectl --context "$context" apply -f "day 2/namespace.yaml"
+kubectl --context "$context" apply -f "day 2/pod.yaml" -f "day 2/replicaset.yaml"
+kubectl --context "$context" -n training-basics get pods,replicasets
+kubectl --context "$context" -n training-basics wait \
+  --for=condition=Ready pod -l app=web-replicaset --timeout=120s
 ```
 
-**Create the pod:**
+A Pod is the unit Kubernetes schedules. Delete `web-pod` with
+`kubectl --context "$context" -n training-basics delete pod web-pod` and it stays
+deleted. Delete either Pod labeled `app=web-replicaset` and the ReplicaSet
+creates a replacement. A Deployment normally manages ReplicaSets for you and
+coordinates updates. The selectors in this lab keep all three examples
+separate.
+
+## 3. Deploy, configure, and connect
+
 ```bash
-kubectl create -f redis-pod.yaml
+kubectl --context "$context" apply -f "day 2/configmap.yaml" \
+  -f "day 2/deployment.yaml" -f "day 2/service.yaml"
+kubectl --context "$context" -n training-basics rollout status deployment/web --timeout=120s
+kubectl --context "$context" -n training-basics get deployment,pods,services
+kubectl --context "$context" -n training-basics port-forward service/web 8080:80
 ```
 
-**Check created pods:**
+From another terminal, run:
+
 ```bash
-kubectl get pods
+curl --fail --show-error --silent http://127.0.0.1:8080/
 ```
 
-### 1.2 Create a ReplicaSet
-Create a ReplicaSet of three pods using nginx as your image.
+Expect `Welcome from Kubernetes`. The Deployment reads a non-secret setting
+from the ConfigMap; Pods must be restarted to pick up changes to settings
+injected as environment variables. The private Service selects Pods labeled
+`app=web` and maps port `80` to the Pods' named `http` port (`8080`). Requests
+help the scheduler place Pods, limits bound their use, and the namespace
+enforces Kubernetes' restricted Pod Security Standard.
 
-Create file `replica-nginx.yaml`:
+If the rollout times out, check `get pods`, `describe pod <pod-name>`, and
+`logs deployment/web` using the same context and namespace. For
+`ErrImageNeverPull`, check the tag and rerun `kind load docker-image`. For a
+Service with no ready backends, compare the Pod labels and readiness to the
+Service selector:
+
 ```bash
-vi replica-nginx.yaml
+kubectl --context "$context" -n training-basics get pods --show-labels
+kubectl --context "$context" -n training-basics get endpointslices \
+  -l kubernetes.io/service-name=web
 ```
 
-```yaml
-apiVersion: apps/v1
-kind: ReplicaSet
-metadata:
-  name: nginx
-  labels:
-    app: nginx
-    tier: frontend
-spec:
-  # modify replicas according to your case
-  replicas: 3
-  selector:
-    matchLabels:
-      tier: frontend
-  template:
-    metadata:
-      labels:
-        tier: frontend
-    spec:
-      containers:
-        - name: nginx
-          image: nginx
-```
+## 4. Clean up the lab
 
-**Create the ReplicaSet:**
+Stop the port-forward with Ctrl+C, then delete just this lab's namespace.
+
 ```bash
-kubectl create -f replica-nginx.yaml
+kubectl --context "$context" delete namespace training-basics
 ```
 
-**Check created pods:**
-```bash
-kubectl get pods
-```
-
-### 1.3 Create a Deployment
-Create a deployment of 5 replicas using nginx as your image.
-
-Create file `nginx-deployment.yaml`:
-```bash
-vi nginx-deployment.yaml
-```
-
-```yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: nginx-deployment
-  labels:
-    app: nginx
-spec:
-  replicas: 5
-  selector:
-    matchLabels:
-      app: nginx
-  template:
-    metadata:
-      labels:
-        app: nginx
-    spec:
-      containers:
-        - name: nginx
-          image: nginx:1.14.2
-          ports:
-            - containerPort: 80
-```
-
-**Create the Deployment:**
-```bash
-kubectl create -f nginx-deployment.yaml
-```
-
-![alt text](../img/kub-deployment.png "deployment")
-
-### 1.4 Create a Service
-Create a service to expose an nginx pod.
-
-Create file `service.yaml`:
-```bash
-vi service.yaml
-```
-
-```yaml
-apiVersion: v1
-kind: Service
-metadata:
-  name: my-service
-spec:
-  selector:
-    app: nginx # Ensure this matches your deployment labels
-  ports:
-    - protocol: TCP
-      port: 80
-      targetPort: 80
-```
-*(Note: matched selector to `app: nginx` from previous step)*
-
-**Create the Service:**
-```bash
-kubectl create -f service.yaml
-```
-
-![alt text](../img/kub-services.png "deployment")
-
----
-**[< Back to Day 1](../day%201/README.md) | [Next: Day 3 (AKS) >](../day3/README.md)**
+Keep the cluster for [Day 3](../day3/README.md) or
+[Day 4](../day%204/README.md). If you're finished with it, delete only the
+named cluster: `kind delete cluster --name aks-training`.

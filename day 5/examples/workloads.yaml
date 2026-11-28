@@ -1,0 +1,79 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stable
+  namespace: training-agents
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: stable
+  template:
+    metadata:
+      labels:
+        app: stable
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: web
+          image: python:3.13-slim-bookworm
+          command: ["python", "-B", "/lab/release.py"]
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: http
+          resources:
+            requests: {cpu: 100m, memory: 64Mi}
+            limits: {cpu: 250m, memory: 128Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: app
+              mountPath: /lab
+              readOnly: true
+      volumes:
+        - name: app
+          configMap:
+            name: showcase-code
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: stable
+  namespace: training-agents
+spec:
+  selector:
+    app: stable
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: canary
+  namespace: training-agents
+spec:
+  selector:
+    app: canary
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

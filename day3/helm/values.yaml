@@ -1,18 +1,11 @@
-## Blog Info
-wordpressUsername: wpadmiN
-wordpressPassword: password
-wordpressEmail: sunny@example.com
-wordpressFirstName: Sunny
-wordpressLastName: Day
-wordpressBlogName: Sunny’s Blog!
-
-## Database Settings
-externalDatabase:
-  host: mydemoserver.mysql.database.azure.com
-  user: myadmin
-  password: password
-  database: wpdatabase
-
-## Disabling MariaDB
-mariadb:
+replicaCount: 2
+greeting: Welcome to the Helm lab
+image:
+  repository: aks-training/web
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+autoscaling:
   enabled: false
+  minReplicas: 2
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 70

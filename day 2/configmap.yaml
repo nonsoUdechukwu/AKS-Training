@@ -1,16 +1,7 @@
 apiVersion: v1
-kind: Pod
+kind: ConfigMap
 metadata:
-  name: app1-pod
-  labels:
-    app: app1
-spec:
-  containers:
-    - name: app1-container
-      image: nginx
-      env:
-        - name: app1name
-          valueFrom:
-            configMapKeyRef:
-              name: app1-config
-              key: app1name
+  name: web-settings
+  namespace: training-basics
+data:
+  LAB_GREETING: Welcome from Kubernetes
